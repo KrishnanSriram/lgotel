@@ -45,7 +45,6 @@ def call_llm(prompt: str, node_name: str) -> str:
     return response.strip()
 
 
-
 # Node 1 — Intent Router
 def intent_router(state: PipelineState) -> PipelineState:
     # Classify the user question as 'factual' or 'creative' 
@@ -78,7 +77,6 @@ def route_by_intent(state: PipelineState) -> Literal["factual_node", "creative_n
         return destination
 
 
-
 # Node 2 — Factual Node
 def factual_node(state: PipelineState) -> PipelineState:
     # Answer the question with factual, concise information 
@@ -93,7 +91,6 @@ def factual_node(state: PipelineState) -> PipelineState:
         answer = call_llm(prompt, node)
         span.set_attribute("output.length", len(answer))
         return {**state, "node_output": answer}
-
 
 
 # Node 3 — Creative Node
@@ -113,7 +110,6 @@ def creative_node(state: PipelineState) -> PipelineState:
         return {**state, "node_output": answer}
 
 
-
 # Node 4 — Summarizer
 def summarizer(state: PipelineState) -> PipelineState:
     # Produce a concise summary of the pipeline's output 
@@ -129,7 +125,6 @@ def summarizer(state: PipelineState) -> PipelineState:
         summary = call_llm(prompt, node)
         span.set_attribute("summary.length", len(summary))
         return {**state, "summary": summary}
-
 
 
 # Build the graph
@@ -159,7 +154,6 @@ def build_graph() -> StateGraph:
     return graph.compile()
 
 
-
 # Runner
 def run_pipeline(user_input: str) -> dict:
     # Execute the compiled graph and return the final state 
@@ -185,7 +179,6 @@ def run_pipeline(user_input: str) -> dict:
             span.set_attribute("graph.outcome", "error")
             span.record_exception(exc)
             raise
-
 
 
 # Entry point

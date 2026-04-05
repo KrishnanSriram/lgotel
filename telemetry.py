@@ -1,28 +1,15 @@
-"""
-telemetry.py
-============
-OpenTelemetry setup: traces + metrics exported for Prometheus scraping.
-
-Prometheus metrics are exposed on http://localhost:8000/metrics by default.
-Connect a Prometheus instance and point it at that endpoint.
-"""
-
 import time
-import functools
 from contextlib import contextmanager
 
 from opentelemetry import trace, metrics
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor, ConsoleSpanExporter
 from opentelemetry.sdk.metrics import MeterProvider
-from opentelemetry.sdk.metrics.export import PeriodicExportingMetricReader
 from opentelemetry.exporter.prometheus import PrometheusMetricReader
 from opentelemetry.sdk.resources import Resource
 from prometheus_client import start_http_server
 
-# ──────────────────────────────────────────────
 # Shared resource identity
-# ──────────────────────────────────────────────
 RESOURCE = Resource.create(
     {
         "service.name": "langgraph-ollama-pipeline",
@@ -31,18 +18,14 @@ RESOURCE = Resource.create(
     }
 )
 
-# ──────────────────────────────────────────────
 # Tracing (console + extensible to OTLP)
-# ──────────────────────────────────────────────
 _tracer_provider = TracerProvider(resource=RESOURCE)
 _tracer_provider.add_span_processor(BatchSpanProcessor(ConsoleSpanExporter()))
 trace.set_tracer_provider(_tracer_provider)
 
 TRACER = trace.get_tracer("langgraph.pipeline")
 
-# ──────────────────────────────────────────────
 # Metrics → Prometheus
-# ──────────────────────────────────────────────
 _prometheus_reader = PrometheusMetricReader()
 _meter_provider = MeterProvider(resource=RESOURCE, metric_readers=[_prometheus_reader])
 metrics.set_meter_provider(_meter_provider)
@@ -93,9 +76,7 @@ response_word_gauge = METER.create_up_down_counter(
     unit="1",
 )
 
-# ──────────────────────────────────────────────
 # Helpers
-# ──────────────────────────────────────────────
 
 def start_prometheus_server(port: int = 8000) -> None:
     """Start the Prometheus metrics HTTP server."""

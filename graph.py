@@ -1,48 +1,14 @@
-"""
-pipeline_clean.py
-=================
-A plain LangGraph pipeline — no telemetry, no OTel, no Prometheus.
-
-Graph structure
-───────────────
-                 ┌──────────────────┐
-                 │   intent_router  │  Node 1 — classify the user question
-                 └────────┬─────────┘
-                          │
-              ┌───────────┴───────────┐
-              │  conditional edge     │
-              │  route_by_intent()    │
-              └──┬──────────┬─────────┘
-                 │          │
-          intent=factual  intent=creative
-                 │          │
-     ┌───────────▼──┐  ┌────▼──────────────┐
-     │ factual_node │  │ creative_node      │  Nodes 2 & 3
-     └───────────┬──┘  └────┬──────────────┘
-                 │          │
-                 └────┬─────┘
-                      │
-              ┌───────▼───────┐
-              │  summarizer   │  Node 4
-              └───────────────┘
-"""
-
 import os
 from typing import TypedDict, Literal
 
 from langgraph.graph import StateGraph, END
 from langchain_ollama import OllamaLLM
 
-# ──────────────────────────────────────────────
 # Config
-# ──────────────────────────────────────────────
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2")
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 
-
-# ──────────────────────────────────────────────
 # State schema
-# ──────────────────────────────────────────────
 class PipelineState(TypedDict):
     user_input: str
     intent: str       # "factual" | "creative"
@@ -50,26 +16,21 @@ class PipelineState(TypedDict):
     summary: str      # final 2-sentence summary
     error: str        # populated on failure
 
-
-# ──────────────────────────────────────────────
 # LLM helper
-# ──────────────────────────────────────────────
 def get_llm() -> OllamaLLM:
     return OllamaLLM(model=OLLAMA_MODEL, base_url=OLLAMA_BASE_URL)
 
 
 def call_llm(prompt: str) -> str:
-    """Call Ollama and return the response string."""
+    # Call Ollama and return the response string 
     llm = get_llm()
     response: str = llm.invoke(prompt)
     return response.strip()
 
 
-# ──────────────────────────────────────────────
 # Node 1 — Intent Router
-# ──────────────────────────────────────────────
 def intent_router(state: PipelineState) -> PipelineState:
-    """Classify the user question as 'factual' or 'creative'."""
+    # Classify the user question as 'factual' or 'creative' 
     print(f"\n[intent_router] Input: {state['user_input']}")
 
     prompt = (
@@ -87,22 +48,19 @@ def intent_router(state: PipelineState) -> PipelineState:
     return {**state, "intent": intent}
 
 
-# ──────────────────────────────────────────────
+
 # Conditional edge function
-# ──────────────────────────────────────────────
 def route_by_intent(state: PipelineState) -> Literal["factual_node", "creative_node"]:
-    """Read the intent from state and return the next node name."""
+    # Read the intent from state and return the next node name 
     intent = state.get("intent", "factual")
     destination = "factual_node" if intent == "factual" else "creative_node"
     print(f"\n[conditional edge] intent='{intent}' → going to '{destination}'")
     return destination
 
 
-# ──────────────────────────────────────────────
 # Node 2 — Factual Node
-# ──────────────────────────────────────────────
 def factual_node(state: PipelineState) -> PipelineState:
-    """Answer the question with factual, concise information."""
+    # Answer the question with factual, concise information 
     print(f"\n[factual_node] Answering factually...")
 
     prompt = (
@@ -116,11 +74,9 @@ def factual_node(state: PipelineState) -> PipelineState:
     return {**state, "node_output": answer}
 
 
-# ──────────────────────────────────────────────
 # Node 3 — Creative Node
-# ──────────────────────────────────────────────
 def creative_node(state: PipelineState) -> PipelineState:
-    """Respond to the question with a creative, imaginative answer."""
+    # Respond to the question with a creative, imaginative answer 
     print(f"\n[creative_node] Writing creatively...")
 
     prompt = (
@@ -135,11 +91,9 @@ def creative_node(state: PipelineState) -> PipelineState:
     return {**state, "node_output": answer}
 
 
-# ──────────────────────────────────────────────
 # Node 4 — Summarizer
-# ──────────────────────────────────────────────
 def summarizer(state: PipelineState) -> PipelineState:
-    """Produce a concise 2-sentence summary of the pipeline's output."""
+    # Produce a concise 2-sentence summary of the pipeline's output 
     print(f"\n[summarizer] Summarising...")
 
     prompt = (
@@ -154,9 +108,7 @@ def summarizer(state: PipelineState) -> PipelineState:
     return {**state, "summary": summary}
 
 
-# ──────────────────────────────────────────────
 # Build the graph
-# ──────────────────────────────────────────────
 def build_graph() -> StateGraph:
     graph = StateGraph(PipelineState)
 
@@ -187,11 +139,9 @@ def build_graph() -> StateGraph:
     return graph.compile()
 
 
-# ──────────────────────────────────────────────
 # Runner
-# ──────────────────────────────────────────────
 def run_pipeline(user_input: str) -> dict:
-    """Execute the compiled graph and return the final state."""
+    # Execute the compiled graph and return the final state 
     app = build_graph()
 
     initial_state: PipelineState = {
@@ -204,10 +154,7 @@ def run_pipeline(user_input: str) -> dict:
 
     return app.invoke(initial_state)
 
-
-# ──────────────────────────────────────────────
 # Entry point
-# ──────────────────────────────────────────────
 if __name__ == "__main__":
     print("=" * 60)
     print(f"  LangGraph + Ollama  (no telemetry)")
@@ -233,4 +180,3 @@ if __name__ == "__main__":
 
     print(f"\n{'=' * 60}")
     print("Done.")
-
