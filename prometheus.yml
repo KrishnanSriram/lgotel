@@ -1,0 +1,24 @@
+# prometheus.yml
+# ──────────────────────────────────────────────────────────────
+# Prometheus configuration to scrape the LangGraph pipeline.
+#
+# Usage:
+#   docker run -p 9090:9090 \
+#     -v $(pwd)/prometheus.yml:/etc/prometheus/prometheus.yml \
+#     prom/prometheus
+#
+# Then open http://localhost:9090 and run PromQL queries like:
+#   langgraph_node_invocations_total
+#   rate(langgraph_node_latency_milliseconds_sum[5m])
+#   langgraph_llm_tokens_total
+#   langgraph_graph_runs_total
+# ──────────────────────────────────────────────────────────────
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: "langgraph-ollama-pipeline"
+    static_configs:
+      - targets: ["host.docker.internal:8000"]   # change to your host IP if needed
+    metrics_path: /metrics
